@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Sale</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+
+<body>
+
+<div class="container grid-lg">
+
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="index.html">Dashboard</a>
+        </li>
+        <li class="breadcrumb-item">
+            Sale
+        </li>
+    </ul>
+
+    <div class="form-container">
+
+        <div class="card">
+
+            <div class="card-header">
+                <h4>Sell Products</h4>
+                <p class="text-gray">Remove items from warehouse stock</p>
+            </div>
+
+            <div class="card-body">
+                <p><b>Account balance:</b> {balance}</p>
+
+                <form method="POST" action="/sale">
+
+                    <div class="form-group">
+                        <label class="form-label" for="product_name">Product</label>
+
+                        <select class="form-select" id="product_name" name="product_name" required>
+
+                            <option value="">Select product</option>
+
+                            <option value="lemon">Lemon (115)</option>
+                            <option value="cauliflower">Cauliflower (80)</option>
+                            <option value="basket">Basket (31)</option>
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="item_price">Unit selling price</label>
+                        <input
+                        class="form-input"
+                        type="number"
+                        step="0.01"
+                        id="item_price"
+                        name="item_price"
+                        required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="sold">Quantity sold</label>
+                        <input
+                        class="form-input"
+                        type="number"
+                        id="sold"
+                        name="sold"
+                        required>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-block">
+                        Submit Sale
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

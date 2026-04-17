@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Purchase</title>
+    <meta name="author" content="Urszula">
+    <meta name="description" content="Purchase operations">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-icons.min.css">
+    <link href="css/style.css" rel="stylesheet">
+
+</head>
+<body>
+<div class="container">
+    <div class="form-container">
+
+        <ul class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="index.html">
+                    Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                Purchase
+            </li>
+        </ul>
+
+        <div class="card">
+
+            <div class="card-header">
+                <h4>Purchase Products</h4>
+            </div>
+
+            <p><b>Account balance:</b> {balance}</p>
+
+            <form method="POST" action="/purchase">
+                <div class="form-group">
+                    <label class="form-label" for="item_new_name">Product name</label>
+                    <input class="form-input" id="item_new_name" type="text" name="item_new_name" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="item_new_cost">Unit cost</label>
+                    <input class="form-input" id="item_new_cost" type="number" step="0.01" name="item_new_cost" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="item_new_quantity">Quantity</label>
+                    <input class="form-input" id="item_new_quantity" type="number" name="item_new_quantity" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="item_new_price">Selling price</label>
+                    <input class="form-input" id="item_new_price" type="number" step="0.01" name="item_new_price" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="icon icon-check"></i>
+                    Submit Purchase
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

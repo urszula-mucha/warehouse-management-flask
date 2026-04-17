@@ -31,7 +31,7 @@ def require_positive_balance(func):
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
         if self.repo.balance <= 0:
-            print("Can't proceed - account balance is {self.repo.balance}.")
+            print("Can't proceed - account balance is {self.repo.balance:.2f}.")
             print("Add funds with the 'balance' command.")
             return
         return func(self, *args, **kwargs)
@@ -64,7 +64,7 @@ class Actions:
     @log_operations
     def balance(self):
         #Add/ remove money from the account
-        print(f"Current balance: {self.repo.balance}")
+        print(f"Current balance: {self.repo.balance:.2f}")
         print("Write a negative number to remove, positive to add money.")
 
         try:
@@ -74,10 +74,11 @@ class Actions:
             return
 
         self.repo.balance += amount
+        self.repo.balance = round(self.repo.balance, 2)
         self.repo.log_operations(
-            f"Balance changed by {amount}, new balance: {self.repo.balance}"
+            f"Balance changed by {amount:.f}, new balance: {self.repo.balance:.2f}"
         )
-        print(f"\nNew balance: {self.repo.balance}") #Decided to "repeat' the info
+        print(f"\nNew balance: {self.repo.balance:.2f}") #Decided to "repeat" the info
         # for more human-friendly formatting in the instant notification
 
     @log_operations
@@ -108,15 +109,16 @@ class Actions:
 
             #When all ok:
             warehouse[item_name]["Quantity"] -= sold
-            earnings = warehouse[item_name]["Price"] * sold
+            earnings = round(warehouse[item_name]["Price"] * sold, 2)
             self.repo.balance += earnings
+            self.repo.balance = round(self.repo.balance, 2)
 
             remaining = warehouse[item_name]["Quantity"]
             self.repo.log_operations(
-                f"{sold} of {item_name} sold for {earnings}."
+                f"{sold} of {item_name} sold for {earnings:.2f}."
                 f"Balance: {self.repo.balance}. {remaining} left."
             )
-            print(f"Sold {sold} x {item_name} for {earnings}.")
+            print(f"Sold {sold} x {item_name} for {earnings:.2f}.")
             print(f"Balance: {self.repo.balance}. There is {remaining} left.")
             return
 
@@ -124,7 +126,7 @@ class Actions:
     @require_positive_balance
     def purchase(self):
         # Buying new items and adding them to the warehouse
-        print(f"Available funds: {self.repo.balance}")
+        print(f"Available funds: {self.repo.balance:.2f}")
 
         while True:
             item_name = input("Item name: ").capitalize()
@@ -159,7 +161,7 @@ class Actions:
                 except ValueError:
                     print("Enter a valid number.")
 
-            total = cost * quantity
+            total = round(cost * quantity, 2)
 
             #context-aware check of the balance, before the operation. Different than decorator
             if total > self.repo.balance:
@@ -168,20 +170,21 @@ class Actions:
 
             #All ok - checks passes
             self.repo.balance -= total
+            self.repo.balance = round(self.repo.balance, 2)
             warehouse =  self.repo.warehouse
 
             if item_name in warehouse:
                 warehouse[item_name]["Quantity"] += quantity
-                warehouse[item_name]["Price"] += sell_price
+                warehouse[item_name]["Price"] = sell_price
                 self.repo.log_operations(
                     f"{item_name} restocked: ${warehouse[item_name]["Quantity"]} "
-                    f"units at {sell_price} each. Balance: {self.repo.balance} "
+                    f"units at {sell_price:.2f} each. Balance: {self.repo.balance:.2f} "
                 )
             else:
                 warehouse[item_name] = {"Quantity": quantity, "Price": sell_price}
                 self.repo.log_operations(
-                    f"{quantity} x {item_name} purchased for {sell_price} each. "
-                    f"Balance: {self.repo.balance}"
+                    f"{quantity} x {item_name} purchased for {sell_price:.2f} each. "
+                    f"Balance: {self.repo.balance:.2f}"
                 )
 
             print(f"\nPurchase complete! Balance: {self.repo.balance}")
@@ -190,8 +193,8 @@ class Actions:
     @log_operations
     def account(self):
         #Show current balance.
-        print(f"\nCurrent account balance: {self.repo.balance}")
-        self.repo.log_operations(f"Account checked. Balance: {self.repo.balance}")
+        print(f"\nCurrent account balance: {self.repo.balance:.2f}")
+        self.repo.log_operations(f"Account checked. Balance: {self.repo.balance:.2f}")
 
     @log_operations
     def list_items(self):

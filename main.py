@@ -1,9 +1,14 @@
+from flask import Flask
 from actions import Actions, select_from_list
 from file_repository import FileRepository
 from manager import Manager
 
+app = Flask(__name__)
+
 # ACTUAL PROGRAM
+
 if __name__ == "__main__":
+    app.run()
 
     print("Welcome to the Accounting System!")
     print("=" * 50)
