@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-icons.min.css">
-    <link href="css/style.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 
 </head>
 <body>
@@ -18,7 +18,7 @@
 
         <ul class="breadcrumb">
             <li class="breadcrumb-item">
-                <a href="index.html">
+                <a href="{{ url_for('index') }}">
                     Dashboard
                 </a>
             </li>
@@ -33,7 +33,12 @@
                 <h4>Purchase Products</h4>
             </div>
 
-            <p><b>Account balance:</b> {balance}</p>
+            <p><b>Account balance:</b> {{ balance }} €</p>
+
+            <!-- error message in case of problem -->
+            {% if error %}
+            <div class="toasttoast-error mb-2">{{ error }}</div>
+            {% endif %}
 
             <form method="POST" action="/purchase">
                 <div class="form-group">

@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
-    <link href="css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
 </head>
 
@@ -19,34 +19,61 @@
 
     <ul class="breadcrumb">
         <li class="breadcrumb-item">
-            <a href="index.html">
-                Dashboard
-            </a>
+            <a href="{{ url_for('index') }}">Dashboard</a>
         </li>
         <li class="breadcrumb-item">
             History
         </li>
     </ul>
 
-
+    <h3>Operation History</h3>
+    <p class="text-gray">{{ total }} operations recorded.</p>
     <div class="form-container">
         <form class="form-inline">
             <div class="form-group">
                 <label class="form-label mr-2">From</label>
-                <input class="form-input mr-2" type="number" name="from">
+                <input class="form-input mr-2" type="number" name="from"
+                    value="{{ active_from if active_from else '' }}" min="1" max="{{ total }}">
             </div>
 
         <div class="form-group">
             <label class="form-label mr-2">To</label>
-            <input class="form-input mr-2" type="number" name="to">
+            <input class="form-input mr-2" type="number" name="to"
+            value="{{ active_to if active_to else '' }}" min="1" max="{{ total }}">
         </div>
 
         <button type="submit" class="btn btn-primary">
             Filter
         </button>
+        <a href="{{ url_for('history') }}" class="btn btn-link">Clear</a>
 
         </form>
     </div>
+
+    {% if error %}
+    <div class="toast toast-error mb-2">{{ error }}</div>
+    {% endif %}
+
+    {% if total == 0 %}
+    <p class="text-gray">No operations recorded yet.</p>
+    {% else %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Operation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for number, op in operations %}
+            <tr>
+                <td class="text-gray">{{ number }}</td>
+                <td>{{ op }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
 
 </div>
 </body>

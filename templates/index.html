@@ -4,16 +4,14 @@
     <meta charset="utf-8">
     <title>The Warehouse System</title>
 
-    <meta name="author" content="Urszula">
-    <meta name="description" content="My page">
+    <meta name="author" content="Urszula Mucha">
+    <meta name="description" content="Warehouse Management System">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-exp.min.css">
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-icons.min.css">
-    <link href="css/style.css" rel="stylesheet">
-
-    <link rel="icon" type="image/x-icon" href="assets/favicon.jpg">  <!-- just an example -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
 </head>
 
@@ -24,14 +22,14 @@
     <!-- NAVBAR -->
     <header class="navbar">
         <section class="navbar-section">
-            <a href="#" class="navbar-brand mr-2">
+            <a href="{{ url_for('index') }}" class="navbar-brand mr-2">
                 <i class="icon icon-apps"></i>
                 Warehouse
             </a>
         </section>
 
         <section class="navbar-section">
-            <a href="history.html" class="btn btn-link">
+            <a href="{{ url_for('history') }}" class="btn btn-link">
                 <i class="icon icon-time"></i>
                 History
             </a>
@@ -55,7 +53,7 @@
                     </div>
 
                     <div class="stat text-primary">
-                        {balance} €
+                        {{ balance }} €
                     </div>
                 </div>
             </div>
@@ -70,7 +68,7 @@
                     </div>
 
                     <div class="stat text-dark">
-                        {total_items}
+                        {{ total_items }}
                     </div>
                 </div>
             </div>
@@ -95,7 +93,7 @@
                         Add items to the warehouse
                     </p>
 
-                    <a href="purchase.html" class="btn btn-primary">
+                    <a href="{{ url_for('purchase') }}" class="btn btn-primary">
                         New Purchase
                     </a>
                 </div>
@@ -113,7 +111,7 @@
                         Sell products from stock
                     </p>
 
-                    <a href="sale.html" class="btn btn-success">
+                    <a href="{{ url_for('sale') }}" class="btn btn-success">
                         New Sale
                     </a>
 
@@ -132,7 +130,7 @@
                         Adjust account balance
                     </p>
 
-                    <a href="balance.html" class="btn btn-error">
+                    <a href="{{ url_for('balance') }}" class="btn btn-error">
                         Adjust Balance
                     </a>
 
@@ -147,38 +145,39 @@
         <h4>Current Stock</h4>
     </div>
 
+    {% if low_stock %}
+    <div class="toast toast-warning mb-2">
+        Low stock: {{ low_stock | join(", ") }}
+    </div>
+    {% endif %}
+
     <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>Product</th>
                 <th>Pieces</th>
-                <th>Purchase Price</th>
                 <th>Selling Price</th>
             </tr>
         </thead>
 
         <tbody>
+        {% for item_name, info in warehouse.items() %}
             <tr>
-                <td>Lemon</td>
-                <td>115</td>
-                <td>0.30 €</td>
-                <td>0.50 €</td>
+                <!-- Names are clickable and lead to a detail page about them -->
+                <td>
+                    <a href="{{ url_for('warehouse_item', item_name=item_name) }}">{{ item_name }}</a>
+                    {% if item_name in low_stock %}
+                    <span class="label label-warning ml-1">low</span>
+                    {% endif %}
+                </td>
+                <td> {{ info["Quantity"] }}</td>
+                <td> {{ "%.2f"|format(info["Price"]) }} €</td>
             </tr>
-
+            {% else %}
             <tr>
-                <td>Cauliflower</td>
-                <td>80</td>
-                <td>0.50 €</td>
-                <td>1.00 €</td>
+                <td colspan="3" class="text-center text-gray">Warehouse is empty</td>
             </tr>
-
-            <tr>
-                <td>Basket</td>
-                <td>31</td>
-                <td>3.15 €</td>
-                <td>8.30 €</td>
-            </tr>
-
+            {% endfor %}
         </tbody>
     </table>
 

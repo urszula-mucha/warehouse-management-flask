@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
 </head>
 
@@ -17,7 +17,7 @@
 
     <ul class="breadcrumb">
         <li class="breadcrumb-item">
-            <a href="index.html">Dashboard</a>
+            <a href="{{ url_for('index') }}">Dashboard</a>
         </li>
         <li class="breadcrumb-item">
             Balance Change
@@ -33,7 +33,11 @@
             </div>
 
             <div class="card-body">
-                <p><b>Current balance:</b> {balance}</p>
+                <p><b>Current balance:</b> {{balance}}</p>
+
+                {% if error %}
+                <div class="toast toast-error mb-2"> {{error}}</div>
+                {% endif %}
 
                 <form method="POST" action="/balance">
                     <div class="form-group">

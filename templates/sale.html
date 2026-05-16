@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
 </head>
 
@@ -17,7 +17,7 @@
 
     <ul class="breadcrumb">
         <li class="breadcrumb-item">
-            <a href="index.html">Dashboard</a>
+            <a href="{{ url_for('index') }}">Dashboard</a>
         </li>
         <li class="breadcrumb-item">
             Sale
@@ -34,7 +34,12 @@
             </div>
 
             <div class="card-body">
-                <p><b>Account balance:</b> {balance}</p>
+                <p><b>Account balance:</b> {{ balance }} €</p>
+
+                <!-- error message in case of problem -->
+                {% if error %}
+                <div class="toast toast-error mb-2">{{ error }}</div>
+                {% endif %}
 
                 <form method="POST" action="/sale">
 
@@ -45,9 +50,9 @@
 
                             <option value="">Select product</option>
 
-                            <option value="lemon">Lemon (115)</option>
-                            <option value="cauliflower">Cauliflower (80)</option>
-                            <option value="basket">Basket (31)</option>
+                            {% for item_name, info in warehouse.items() %}
+                            <option value="{{item_name}}">{{ item_name }} ({{ info["Quantity"] }} in stock, {{ "%.2f"|format(info["Price"]) }}€ listed)</option>
+                            {% endfor %}
 
                         </select>
                     </div>

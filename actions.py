@@ -1,272 +1,194 @@
 """
-This file has:
-- Business logic
-- Connection to files through dependency injection of file_repository
-- Decorators
-- other helper functions.
-In general actions.
+File with business logic.
+Flask replaces previous "print()" and "input()" parts
 """
 import functools
 
+#===============================================================================
+#                              DECORATORS
+#===============================================================================
 
-# DECORATORS
-def log_operations(func):
-    # Prints a header before every user operation and then auto-saves after.
-    @functools.wraps(func) #adding line to preserve the name of actual function, instead calling all "wrapper"
+def autosave(func):
+    # Applied only to operations which mutate the data. Checks if operation worked before saving.
+    @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
-        name = func.__name__
-        print(f"\n{"="*50}")
-        print(f"Starting operation: {name}")
-        print(f"{"="*50}")
-
         result = func(self, *args, **kwargs)
 
-        self.repo.save_state()
-        print(f"\n Operation '{name}' completed. Status saved.")
+        #check if the action actually worked
+        if isinstance(result, dict) and result.get("success"):
+            self.repo.save_state()
+
         return result
     return wrapper
 
-def require_positive_balance(func):
-    # Doesn't let you make operations if account balance is 0 or less
-    @functools.wraps(func)
-    def wrapper(self, *args, **kwargs):
-        if self.repo.balance <= 0:
-            print("Can't proceed - account balance is {self.repo.balance:.2f}.")
-            print("Add funds with the 'balance' command.")
-            return
-        return func(self, *args, **kwargs)
-    return wrapper
+#===============================================================================
+#                                ACTUAL CLASS
+#===============================================================================
 
-# HELPER
-def select_from_list(options, name):
-    #Choosing an option from the menu
-    for i, option in enumerate(options, start=1):
-        print(f" {i}) {option}")
-
-    while True:
-        user_entry = input("Option: ")
-        try:
-            choice = int(user_entry) -1
-        except ValueError:
-            print(f"Please write a number of the chosen {name}.")
-            continue
-        if 0 <= choice < len(options):
-            print(f"You've chosen {name}: {options[choice]}")
-            return options[choice]
-        else:
-            print(f"Select a valid number.")
-
-# ACTUAL CLASS
 class Actions:
     def __init__(self, repo):
         self.repo = repo
 
-    @log_operations
-    def balance(self):
+#===============================================================================
+#                                  ABOUT MONEY
+#===============================================================================
+    def get_balance(self):
+        #Show current balance.
+        return self.repo.balance
+
+    @autosave
+    def adjust_balance(self, operation_type, amount):
         #Add/ remove money from the account
-        print(f"Current balance: {self.repo.balance:.2f}")
-        print("Write a negative number to remove, positive to add money.")
 
-        try:
-            amount = float(input("Amount: "))
-        except ValueError:
-            print("Write a valid number.")
-            return
+        if amount <= 0:
+            return {"success": False, "message": "Amount must be positive"}
 
-        self.repo.balance += amount
+        if operation_type == "add":
+            self.repo.balance += amount
+        elif operation_type == "subtract":
+            if amount > self.repo.balance:
+                return {"success": False, "message": "Not enough money to subtract."}
+            self.repo.balance -= amount
+        else:
+            return {"success": False, "message": "Unknown operation type."}
+
         self.repo.balance = round(self.repo.balance, 2)
         self.repo.log_operations(
-            f"Balance changed by {amount:.f}, new balance: {self.repo.balance:.2f}"
+            f"Balance changed by {amount:.2f}, new balance: {self.repo.balance:.2f}"
         )
-        print(f"\nNew balance: {self.repo.balance:.2f}") #Decided to "repeat" the info
-        # for more human-friendly formatting in the instant notification
+        return {"success": True, "message": f"Balance changed successfully. New balance: {self.repo.balance:.2f}"}
 
-    @log_operations
-    @require_positive_balance
-    def sale(self):
+#===============================================================================
+#                         SELL AND BUY
+# ==============================================================================
+    @autosave
+    def sale(self, item_name, quantity, sell_price):
         #Sell items from the warehouse
         warehouse = self.repo.warehouse
 
         if not warehouse:
-            print("Warehouse is empty!")
-            return
+            return {"success": False, "message": "Warehouse is empty!"}
 
-        print("Sell products from the warehouse:")
-        item_name = select_from_list(list(warehouse.keys()), "item")
+        if item_name not in warehouse:
+            return {"success": False, "message": "Item is not in warehouse!"}
 
-        while True:
-            try:
-                sold = int(input(f"How many {item_name} are you selling?"))
-            except ValueError:
-                print("Enter a valid umber.")
-                continue
-            if sold <= 0:
-                print("Amount must be positive!")
-                continue
-            if sold > warehouse[item_name]["Quantity"]:
-                print(f"Not enough items! Only {warehouse[item_name]["Quantity"]} available.")
-                continue
+        if quantity <= 0:
+            return {"success": False, "message": "Quantity must be positive."}
 
-            #When all ok:
-            warehouse[item_name]["Quantity"] -= sold
-            earnings = round(warehouse[item_name]["Price"] * sold, 2)
-            self.repo.balance += earnings
-            self.repo.balance = round(self.repo.balance, 2)
+        available = warehouse[item_name]["Quantity"]
+        if quantity > available:
+            return {"success": False, "message": f"Only {available} available. Can't sell {quantity}"}
 
-            remaining = warehouse[item_name]["Quantity"]
-            self.repo.log_operations(
-                f"{sold} of {item_name} sold for {earnings:.2f}."
-                f"Balance: {self.repo.balance}. {remaining} left."
-            )
-            print(f"Sold {sold} x {item_name} for {earnings:.2f}.")
-            print(f"Balance: {self.repo.balance}. There is {remaining} left.")
-            return
+        #When all ok:
+        warehouse[item_name]["Quantity"] -= quantity
+        earnings = round(sell_price * quantity, 2)
+        self.repo.balance += earnings
+        self.repo.balance = round(self.repo.balance, 2)
 
-    @log_operations
-    @require_positive_balance
-    def purchase(self):
+        remaining = warehouse[item_name]["Quantity"]
+        self.repo.log_operations(
+            f"{quantity} of {item_name} sold for {earnings:.2f}."
+            f"Balance: {self.repo.balance:.2f}. {remaining} left."
+        )
+
+        return {"success": True,
+                "message": f"Sold {quantity} x {item_name} for {earnings:.2f}. Balance: {self.repo.balance:.2f}."
+                }
+
+    @autosave
+    def purchase(self, item_name, cost, quantity, sell_price):
         # Buying new items and adding them to the warehouse
-        print(f"Available funds: {self.repo.balance:.2f}")
 
-        while True:
-            item_name = input("Item name: ").capitalize()
+        if cost <= 0 or quantity <= 0 or sell_price <= 0:
+            return {"success": False, "message": "All numbers must be positive!"}
 
-            while True:
-                try:
-                    cost = float(input("Cost per unit: "))
-                    if cost <= 0:
-                        print("Number must be positive!")
-                        continue
-                    break
-                except ValueError:
-                    print("Enter a valid number.")
+        total = round(cost * quantity, 2)
 
-            while True:
-                try:
-                    quantity = int(input("How many?: "))
-                    if quantity <= 0:
-                        print("Number must be positive!")
-                        continue
-                    break
-                except ValueError:
-                    print("Enter a valid number.")
+        item_name = item_name.capitalize()
 
-            while True:
-                try:
-                    sell_price = float(input("Selling price per unit: "))
-                    if sell_price <= 0:
-                        print("Number must be positive!")
-                        continue
-                    break
-                except ValueError:
-                    print("Enter a valid number.")
+        #context-aware check of the balance, before the operation.
+        if total > self.repo.balance:
+            return {"success": False,
+                    "message": f"Not enough money for this buy! Need {total:.2f}, have {self.repo.balance:.2f} left."}
 
-            total = round(cost * quantity, 2)
+        #All ok - checks passed
+        self.repo.balance -= total
+        self.repo.balance = round(self.repo.balance, 2)
+        warehouse =  self.repo.warehouse
 
-            #context-aware check of the balance, before the operation. Different than decorator
-            if total > self.repo.balance:
-                print(f"Not enough money for this buy!")
-                continue
-
-            #All ok - checks passes
-            self.repo.balance -= total
-            self.repo.balance = round(self.repo.balance, 2)
-            warehouse =  self.repo.warehouse
-
-            if item_name in warehouse:
-                warehouse[item_name]["Quantity"] += quantity
-                warehouse[item_name]["Price"] = sell_price
-                self.repo.log_operations(
-                    f"{item_name} restocked: ${warehouse[item_name]["Quantity"]} "
-                    f"units at {sell_price:.2f} each. Balance: {self.repo.balance:.2f} "
-                )
-            else:
-                warehouse[item_name] = {"Quantity": quantity, "Price": sell_price}
-                self.repo.log_operations(
-                    f"{quantity} x {item_name} purchased for {sell_price:.2f} each. "
-                    f"Balance: {self.repo.balance:.2f}"
-                )
-
-            print(f"\nPurchase complete! Balance: {self.repo.balance}")
-            return
-
-    @log_operations
-    def account(self):
-        #Show current balance.
-        print(f"\nCurrent account balance: {self.repo.balance:.2f}")
-        self.repo.log_operations(f"Account checked. Balance: {self.repo.balance:.2f}")
-
-    @log_operations
-    def list_items(self):
-        #Show all items in warehouse
-        warehouse = self.repo.warehouse
-
-        if not warehouse:
-            print("Warehouse is empty!")
-            return
-
-        print(f"\n{'Item':<15} {'Quantity':<15} {'Price':<15}")
-        print("-"*50)
-        for item, info in warehouse.items():
-            print(f"{item:<15} {info['Quantity']:<15} {info['Price']:<15.2f}")
-
-        low = self.repo.get_low_stock_items()
-        if low:
-            names = ", ".join(low)
-            print(f"\n Low stock: {names}")
-            self.repo.log_operations(f"Warehouse listed. Low stock: {names}")
+        if item_name in warehouse:
+            warehouse[item_name]["Quantity"] += quantity
+            warehouse[item_name]["Price"] = sell_price
+            self.repo.log_operations(
+                f"{item_name} restocked: ${warehouse[item_name]["Quantity"]} "
+                f"units at {sell_price:.2f} each. Balance: {self.repo.balance:.2f} "
+            )
         else:
-            self.repo.log_operations("Warehouse listed. All stock is ok.")
+            warehouse[item_name] = {"Quantity": quantity, "Price": sell_price}
+            self.repo.log_operations(
+                f"{quantity} x {item_name} purchased for {sell_price:.2f} each. "
+                f"Balance: {self.repo.balance:.2f}"
+            )
 
-    @log_operations
-    def warehouse_check(self):
-        #Checking status of a single item
-        warehouse = self.repo.warehouse
+        return {"success": True,
+                "message": f"Purchase complete! Balance: {self.repo.balance:.2}"}
 
-        if not warehouse:
-            print("Warehouse is empty!")
-            return
-
-        item_name = select_from_list(list(warehouse.keys()), "item")
-        info = warehouse[item_name]
-
-        print(f"\n{'Item':<15} {'Quantity':<15} {'Price':<15}")
-        print(f"{item_name:<15} {info['Quantity']:<15} {info['Price']:<15.2f}")
-
-        low = self.repo.get_low_stock_items()
-        if item_name in low:
-            print(f"\n {item_name} is low on stock.")
-            self.repo.log_operations(f"{item_name} checked. It's low on stock.")
-        else:
-            self.repo.log_operations(f"{item_name} checked. Stock is ok.")
-
-    @log_operations
-    def review(self):
+#===============================================================================
+#                      STATUS - ITEMS AND HISTORY
+#===============================================================================
+    def get_filtered_operations(self, start=None, end=None):
         #review past operations within optional range.
         operations = self.repo.operations
 
         if not operations:
-            print("No operations recorded yet.")
-            return
+            return {"success": False, "message": "No operations recorded yet.",
+                    "operations": [], "total": 0}
 
         total = len(operations)
-        while True:
-            print(f"There are {total} operations recorded.")
-            start_input = input("Start number (blank = first): ")
-            end_input = input("End number (blank = last): ")
 
-            try:
-                start = int(start_input) - 1 if start_input else 0
-                end = int(end_input) if end_input else total
-            except ValueError:
-                print("Enter a valid number.")
-                continue
+        if start is None:
+            start = 1
+        if end is None:
+            end = total
 
-            if start < 0 or end > total or start >= end:
-                print("Invalid range.")
-                continue
+        if start < 1 or end > total or start > end:
+            return {
+                "success": False,
+                "message": f"Invalid range. Must be between 1 and {total}.",
+                "operations": [],
+                "total": total
+            }
 
-            print("\nOperations history:")
-            for i, op in enumerate(operations[start:end], start = start + 1):
-                print(f" {i}. {op}")
-            return
+        sliced = operations[start -1 : end]
+        return {
+            "success": True, "message": "", "operations": sliced, "start": start, "end": end, "total": total
+        }
+
+    def show_warehouse(self):
+        return self.repo.warehouse
+
+    def get_item(self, item_name):
+        #Checking status of a single item
+        warehouse = self.repo.warehouse
+
+        if not warehouse:
+            return {"success": False, "message": "Warehouse is empty!"}
+
+        if item_name not in warehouse:
+            return {"success": False, "message": f"'{item_name}' not found in the warehouse."}
+
+        info = warehouse[item_name]
+        low_stock_items = self.repo.get_low_stock_items()
+        is_low = item_name in low_stock_items
+
+        self.repo.log_operations(
+            f"{item_name} checked. {'Low on stock!' if is_low else 'Stock is ok.'}"
+        )
+
+        return {
+            "success": True,
+            "item_name": item_name,
+            "quantity": info["Quantity"],
+            "price": info["Price"],
+            "is_low": is_low
+        }

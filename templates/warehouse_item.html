@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>{{ item.item_name }} - Stock details</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+<div class="container grid-lg">
+
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('index') }}">Dashboard</a>
+        </li>
+        <li class="breadcrumb-item">
+            {{ item.item_name}}
+        </li>
+    </ul>
+
+    <div class="form-container">
+        <div class="card">
+
+            <div class="card-header">
+                <h4>{{ item.item_name }}</h4>
+                {% if item.is_low %}
+                <p class="text-warning">This item is low on stock!</p>
+                {% else %}
+                <p class="text-success">Stock level is ok.</p>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                <table class="table table-striped">
+                    <tbody>
+                        <tr>
+                            <th>Quantity in stock</th>
+                            <th>{{ item.quantity }}</th>
+                        </tr>
+                        <tr>
+                            <th>Selling price per unit</th>
+                            <th>{{ "%.2f"|format(item.price) }} €</th>
+                        </tr>
+                    </tbody>
+    </table>
+
+                    <div class="mt-2">
+                        <a href="{{ url_for('sale') }}" class="btn btn-success mr-2">Sell</a>
+                        <a href="{{ url_for('purchase') }}" class="btn btn-primary mr-2">Restock</a>
+                        <a href="{{ url_for('index') }}" class="btn btn-link">Back to dashboard</a>
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
